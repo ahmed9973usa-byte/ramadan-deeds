@@ -476,7 +476,7 @@ const BSM='بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِي
 function renderQuran(){if(Q&&Q.qf)setTimeout(warmA,0);if(!Q)return `<div class="wrap"><div class="head"><h1>Quran</h1></div><div class="load" id="ql">Loading the verified text… <span id="qb"></span></div></div>`;
  const [a,b]=pageInfo(rp),names=new Set();let h='';
  for(let g=a;g<b;g++){const [s,v]=g2sa(g);let t=Q.text[s][v];names.add(sN(s));
-  if(v===0){h+=`<span class="sh">سورة ${esc(Q.surahs[s].n)}</span>`;if(s!==0&&s!==8&&(Q.qf||t.startsWith(BSM))){h+=`<span class="bsm">${esc(Q.qf?Q.text[0][0]:BSM.trim())}</span>`;if(t.startsWith(BSM))t=t.slice(BSM.length)}}
+  if(v===0){h+=`<span class="sh">سورة ${esc(Q.surahs[s].n)}</span>`;const hb=t.normalize('NFC').startsWith(BSM);if(s!==0&&s!==8&&(Q.qf||hb)){h+=`<span class="bsm">${esc(Q.qf?Q.text[0][0]:t.slice(0,BSM.length).trim())}</span>`;if(hb)t=t.slice(BSM.length)}}
   h+=`<span class="ay${g===curG?' on':''}" data-g="${g}">${esc(t)} <span class="an">﴿${arNum(v+1)}﴾</span></span> `}
  const sn=[...names].join(' · ');
  return `<div class="wrap reader"><div class="qbar"><button class="ib" id="rnext" aria-label="Next page">‹</button><button class="qt" id="qtoggle" aria-expanded="${qOpen}" aria-controls="qpanel"><b>${esc(sn)}</b><span>Juz ${juzOf(a)} · page ${rp} of 604 ${qOpen?'▴':'▾'}</span></button><button class="ib" id="rprev" aria-label="Previous page">›</button><button class="pbtn" id="aplay" aria-label="${playing?'Pause':'Play recitation'}">${playing?IC.pause:IC.play}</button></div>
@@ -717,7 +717,8 @@ let QREC=null;const AM={},AMP={};
 async function loadRec(){if(QREC)return QREC;try{const j=await qfGet('resources/recitations?language=en');const L=(j.recitations||[]).map(r=>['qf:'+r.id,(r.translated_name&&r.translated_name.name||r.reciter_name)+(r.style?' ('+r.style+')':'')]);
  if(L.length){QREC=L;RECITERS=L;if(!String(S.reciter).startsWith('qf:')||!L.some(r=>r[0]===S.reciter)){const a=L.find(r=>/afasy/i.test(r[1]))||L[0];S.reciter=a[0];save()}updP();warmA()}}catch(e){}return QREC}
 function amap(id,ch){const k=id+':'+ch;if(AM[k])return Promise.resolve(AM[k]);return AMP[k]||(AMP[k]=(async()=>{const m={};let pg=1,tp=1;
- do{const j=await qfGet(`recitations/${id}/by_chapter/${ch}?per_page=50&page=${pg}`);for(const a of j.audio_files||[]){const u=String(a.url||'');m[a.verse_key]=/^https?:/.test(u)?u:u.startsWith('//')?'https:'+u:'https://verses.quran.com/'+u}tp=(j.pagination&&j.pagination.total_pages)||1;pg++}while(pg<=tp&&pg<20);
+ const put=j=>{for(const a of j.audio_files||[]){const u=String(a.url||'');m[a.verse_key]=/^https?:/.test(u)?u:u.startsWith('//')?'https:'+u:'https://verses.quran.com/'+u}};const P=n=>qfGet(`recitations/${id}/by_chapter/${ch}?per_page=50&page=${n}`);
+ const j1=await P(1);put(j1);tp=Math.min(20,(j1.pagination&&j1.pagination.total_pages)||1);const rest=[];for(pg=2;pg<=tp;pg++)rest.push(P(pg));(await Promise.all(rest)).forEach(put);
  AM[k]=m;return m})().finally(()=>{delete AMP[k]}))}
 function warmA(){if(!qfA()||framedApp||!Q)return;const [a,b]=pageInfo(rp),ch=new Set([1]);for(let g=a;g<b;g++)ch.add(g2sa(g)[0]+1);ch.forEach(c=>amap(recId(),c).catch(()=>{}))}
 const TRP={en:/saheeh/i,es:/garcia/i,fr:/hamidullah/i,ur:/jalandh|maududi/i,ru:/kuliev/i},LGN={en:'english',es:'spanish',fr:'french',ur:'urdu',ru:'russian'};
