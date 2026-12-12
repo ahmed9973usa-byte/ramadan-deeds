@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Ramadan Deeds">
 <title>Ramadan Deeds</title>
-<meta name="claude:search" content="A phone-first Ramadan companion app that turns daily worship into a lantern journey: tick prayers, fasting, charity, dhikr and kindness to light one of thirty lanterns each day. Live iftar and suhoor countdown with offline prayer times, a referenced hadith and deed of the day, a Laylat al-Qadr night mode, a tasbih counter, a family strip on the Today page showing everyone's progress ring with one-tap encouragement and a shared family khatm, a family circle leaderboard, a shareable daily card, a Ramadan recap story, and a full Quran reader by mushaf page with recitation by 14 reciters, ayah highlighting and repeat, from the verified Tanzil Uthmani text. Night-sky violet with glowing gold lanterns.">
+<meta name="claude:search" content="A phone-first Ramadan companion app that turns daily worship into a lantern journey: tick prayers, fasting, charity, dhikr and kindness to light one of thirty lanterns each day. Live iftar and suhoor countdown with offline prayer times, a referenced hadith and deed of the day, a Laylat al-Qadr night mode, a tasbih counter, a family strip on the Today page showing everyone's progress ring with one-tap encouragement and a shared family khatm, a family circle leaderboard, a shareable daily card, a Ramadan recap story, and a full Quran reader by mushaf page with recitation by 14 reciters, ayah highlighting and repeat, with live text, translation, tafsir and recitation from the Quran Foundation API. Night-sky violet with glowing gold lanterns.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Readex+Pro:wght@300;400;600;700&family=Reem+Kufi:wght@500;700&display=swap" rel="stylesheet">
@@ -118,6 +118,8 @@ label.f{display:block;margin:14px 0 6px;font-size:14px;color:var(--mute)}
 .bsm{display:block;text-align:center}
 .an{color:#9a6b12;font-size:.8em;white-space:nowrap}
 .src{font-size:13px;color:var(--mute);margin-top:14px;line-height:1.5}
+.ayx{font-family:'Amiri Quran',serif;font-size:26px;line-height:2.1;text-align:right;margin:6px 0 12px}
+.aytr{margin-top:12px}.aytr .mean{white-space:pre-line;line-height:1.65;margin:0}.aytr .tf{max-height:42vh;overflow:auto;font-size:15px}.aytr .who{display:block;font-size:12px;color:var(--mute);margin-top:6px}
 /* full-screen mushaf (v8) */
 body.qv{--qbg:#f8f1e2;--qsf:#f0e4c6;--qink:#22190a;--qmute:#7a6542;--qline:#dcc99c;--qframe:#c9a256;--qsh:#f1e3c2;--qan:#9a6b12;background:var(--qbg)}
 body.qv.qn{--qbg:#16120c;--qsf:#221c13;--qink:#efe3c8;--qmute:#b9a67e;--qline:#3a3020;--qframe:#8a6d36;--qsh:#2a2216;--qan:#e0b25a}
@@ -471,10 +473,10 @@ function pageInfo(p){return [Q.pageStarts[p-1]-1,(p<604?Q.pageStarts[p]:6237)-1]
 function g2sa(g){let s=0;while(g>=Q.cum[s+1])s++;return [s,g-Q.cum[s]]}
 function juzOf(g){let j=0;while(j<29&&g>=Q.juzStarts[j+1]-1)j++;return j+1}
 const BSM='بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ ';
-function renderQuran(){if(!Q)return `<div class="wrap"><div class="head"><h1>Quran</h1></div><div class="load" id="ql">Loading the verified text… <span id="qb"></span></div></div>`;
+function renderQuran(){if(Q&&Q.qf)setTimeout(warmA,0);if(!Q)return `<div class="wrap"><div class="head"><h1>Quran</h1></div><div class="load" id="ql">Loading the verified text… <span id="qb"></span></div></div>`;
  const [a,b]=pageInfo(rp),names=new Set();let h='';
  for(let g=a;g<b;g++){const [s,v]=g2sa(g);let t=Q.text[s][v];names.add(sN(s));
-  if(v===0){h+=`<span class="sh">سورة ${esc(Q.surahs[s].n)}</span>`;if(s!==0&&s!==8&&t.startsWith(BSM)){h+=`<span class="bsm">${esc(BSM.trim())}</span>`;t=t.slice(BSM.length)}}
+  if(v===0){h+=`<span class="sh">سورة ${esc(Q.surahs[s].n)}</span>`;if(s!==0&&s!==8&&(Q.qf||t.startsWith(BSM))){h+=`<span class="bsm">${esc(Q.qf?Q.text[0][0]:BSM.trim())}</span>`;if(t.startsWith(BSM))t=t.slice(BSM.length)}}
   h+=`<span class="ay${g===curG?' on':''}" data-g="${g}">${esc(t)} <span class="an">﴿${arNum(v+1)}﴾</span></span> `}
  const sn=[...names].join(' · ');
  return `<div class="wrap reader"><div class="qbar"><button class="ib" id="rnext" aria-label="Next page">‹</button><button class="qt" id="qtoggle" aria-expanded="${qOpen}" aria-controls="qpanel"><b>${esc(sn)}</b><span>Juz ${juzOf(a)} · page ${rp} of 604 ${qOpen?'▴':'▾'}</span></button><button class="ib" id="rprev" aria-label="Previous page">›</button><button class="pbtn" id="aplay" aria-label="${playing?'Pause':'Play recitation'}">${playing?IC.pause:IC.play}</button></div>
@@ -482,7 +484,7 @@ function renderQuran(){if(!Q)return `<div class="wrap"><div class="head"><h1>Qur
  <div class="row"><label for="rpn" class="hint">Page</label><input id="rpn" type="number" min="1" max="604" value="${rp}" style="flex:1;width:auto;text-align:center"><span class="hint">Bookmark: ${S.quran.page||'none'}</span></div>${playerHTML()}</div>
  <div class="mushaf" id="mushaf"><div class="mhead"><span>${esc([...names].join(' · '))}</span><span>Juz ${juzOf(a)} · ${rp}/604</span></div><div class="qtext" style="--qs:${S.font}px">${h}</div></div>
  <div class="row" style="justify-content:center;margin-top:14px"><button class="btn" id="mark">I read up to this page</button>${rp===604?'<button class="btn mint" id="khatm">Complete khatm</button>':''}</div>
- <p class="src" style="text-align:center">Quran text: <a href="https://tanzil.net" target="_blank" rel="noopener">Tanzil.net</a> · <button class="lnk" id="about" style="min-height:0;font-size:13px">license &amp; sources</button></p></div>`}
+ ${Q.qf&&!framedApp?'<p class="src" style="text-align:center;margin-bottom:0">Tap an ayah for its meaning and tafsir</p>':''}<p class="src" style="text-align:center">Quran text: ${Q.qf?'<a href="https://quran.foundation" target="_blank" rel="noopener">Quran Foundation</a>':'<a href="https://tanzil.net" target="_blank" rel="noopener">Tanzil.net</a>'} · <button class="lnk" id="about" style="min-height:0;font-size:13px">license &amp; sources</button></p></div>`}
 function renderJourney(){const B=badges(),got=B.filter(b=>b.on).length,L=level(total()),l=lit();
  return `<div class="wrap"><div class="head"><h1>Your lantern journey</h1><div class="hint">${l} of 30 lanterns fully lit (60+ points in a day). Tap a lantern to open that day. Stars mark the odd nights.</div></div></div>
  <div class="lan big"><svg class="lsvg" data-big="1" role="img" aria-label="Thirty lanterns"></svg></div>
@@ -522,9 +524,9 @@ const close=()=>$('#modal').classList.remove('open');
 const TANZIL='Tanzil Quran Text (Uthmani, v1.1). Copyright (C) 2007-2021 Tanzil Project. License: Creative Commons Attribution 3.0. This copy of the Quran text is carefully produced, highly verified and continuously monitored by a group of specialists in Tanzil Project. Permission is granted to copy and distribute verbatim copies of this text, but CHANGING IT IS NOT ALLOWED. https://tanzil.net';
 function about(){sheet(`<h2>About Ramadan Deeds</h2>
  <p class="hint" style="color:var(--ink)">A companion for building good habits in Ramadan. Points, lanterns and badges are motivation only: they are not a measure of reward, which is with Allah alone.</p>
- <h3>Quran text</h3><p class="hint">${esc(TANZIL)} <a href="https://tanzil.net" target="_blank" rel="noopener">tanzil.net</a></p><p class="hint">Checksum of the downloaded Tanzil file (SHA-256): adaebb377c60eba1bab6ef652959c7a0b4ccb4d0ca42145945c14ecdbeb4b761, all 6,236 ayat, shown verbatim. Page breaks follow the 604-page Madani mushaf of the King Fahd Complex, from the quran-meta dataset (MIT).</p>
+ <h3>Quran text</h3>${Q&&Q.qf?`<p class="hint">The Uthmani text, translations, tafsir and recitations come live from the <a href="https://api-docs.quran.foundation" target="_blank" rel="noopener">Quran Foundation Content API</a>, the API behind Quran.com, and are shown unchanged. Page breaks follow the 604-page Madani mushaf of the King Fahd Complex (quran-meta dataset, MIT).</p>`:`<p class="hint">${esc(TANZIL)} <a href="https://tanzil.net" target="_blank" rel="noopener">tanzil.net</a></p><p class="hint">Checksum of the downloaded Tanzil file (SHA-256): adaebb377c60eba1bab6ef652959c7a0b4ccb4d0ca42145945c14ecdbeb4b761, all 6,236 ayat, shown verbatim. Page breaks follow the 604-page Madani mushaf of the King Fahd Complex, from the quran-meta dataset (MIT).</p>`}
  <h3>Hadith</h3><p class="hint">Thirty well-known hadith from Bukhari, Muslim and Tirmidhi. The English is a close paraphrase; each card links to the full text and grading on sunnah.com. This selection and the suggested deeds are awaiting review by a qualified scholar.</p>
- <h3>Recitation</h3><p class="hint">Audio is streamed ayah by ayah from <a href="https://everyayah.com" target="_blank" rel="noopener">EveryAyah.com</a> in the installed app. Inside Claude, outside audio is blocked, so the app opens the page on Quran.com instead.</p>
+ <h3>Recitation</h3>${Q&&Q.qf?'<p class="hint">Audio is streamed ayah by ayah from Quran Foundation (verses.quran.com), with every reciter the API offers.</p>':`<p class="hint">Audio is streamed ayah by ayah from <a href="https://everyayah.com" target="_blank" rel="noopener">EveryAyah.com</a> in the installed app. Inside Claude, outside audio is blocked, so the app opens the page on Quran.com instead.</p>`}
  <h3>Prayer times</h3><p class="hint">Calculated on your device with the standard astronomical formulas (PrayTimes method) and the method you choose. Always follow your local masjid's timetable where it differs, especially for suhoor.</p>
  <h3>Privacy</h3><p class="hint">Your deeds are private to you. A family circle shares only your points, streak, lanterns and pages with its members.</p>
  <div class="row" style="margin-top:14px"><button class="btn sm" data-close>Close</button></div>`)}
@@ -556,6 +558,7 @@ function settings(){sheet(`<h2>Settings</h2>
  <div class="row" style="margin-top:18px">${demo?'':'<button class="btn ghost sm" id="demo">Try a sample month</button>'}<button class="btn ghost sm" id="about">About & sources</button><button class="btn ghost sm" id="copy">Copy my data</button><button class="btn ghost sm" id="reset">Reset everything</button><button class="btn sm" data-close>Done</button></div>
  <p class="hint">${dref?'Saved to your Claude account and this device.':'Saved on this device.'}</p>`)}
 $('#modal').addEventListener('click',e=>{const t=e.target;if(t.id==='modal'||t.closest('[data-close]')){close();return}
+ if(t.closest('#ayplay')){const g=+t.closest('#ayplay').dataset.g;close();playG(g,false);return}if(t.closest('#aytaf')){loadTafsir(t.closest('#aytaf').dataset.k);return}
  if(t.id==='doreset'){const c=S.circle;S=fresh();S.circle=c;save();close();render();toast('Everything reset')}
  if(t.id==='reset')sheet('<h2>Reset everything?</h2><p class="hint">This clears all deeds, points and Quran progress.</p><div class="row"><button class="btn" id="doreset">Yes, reset</button><button class="btn ghost" data-close>Cancel</button></div>');
  if(t.id==='copy')navigator.clipboard.writeText(JSON.stringify(S)).then(()=>toast('Copied'),()=>toast('Copy was blocked'));
@@ -605,7 +608,7 @@ function toggleDeed(id,k,btn){if(k>todayK()){toast('You can log this once the da
  if(btn){btn.setAttribute('aria-pressed',String(!was));if(id==='dotd'){btn.textContent=was?'I did it':'Done ✓';btn.classList.toggle('mint',!was)}}
  refresh();if(!was){pulseLan(k);if(PRAY.includes(id)&&PRAY.every(p=>x.d[p]))toast('All five prayers. Streak: '+streak()+' day'+(streak()===1?'':'s'));else if(id==='dotd')toast('Deed of the day done. +20');else if(dayPts(k)>=60&&dayPts(k)-((DEEDS.find(d=>d.id===id)||{p:25}).p*mult(k))<60)toast('Lantern lit for today ✨')}}
 function setPage(p){p=Math.max(0,Math.min(604,p|0));if(!p){toast('Enter a page from 1 to 604');return}const q=S.quran,d=day(todayK());if(q.page>=580&&p<=40){d.pages+=604-q.page+p;q.khatms++;q.page=p;save();buzz([30,60,30]);toast('Khatm counted. Starting again at page '+p);return}if(p>q.page)d.pages+=p-q.page;q.page=p;save();buzz();toast(p>=604?'Page 604! Complete your khatm in the reader.':'Bookmarked page '+p)}
-document.addEventListener('click',e=>{const ay=e.target.closest('.ay');if(ay&&!e.target.closest('#modal')){buzz(6);playG(+ay.dataset.g);return}const t=e.target.closest('button,.lt');if(!t||t.closest('#modal')||t.closest('.tabbar'))return;
+document.addEventListener('click',e=>{const ay=e.target.closest('.ay');if(ay&&!e.target.closest('#modal')){buzz(6);if(Q&&Q.qf&&!framedApp&&!playing)ayahSheet(+ay.dataset.g);else playG(+ay.dataset.g);return}const t=e.target.closest('button,.lt');if(!t||t.closest('#modal')||t.closest('.tabbar'))return;
  if(t.classList.contains('lt')){if(t.dataset.k>todayK()){toast('That day has not come yet');return}sel=t.dataset.k;buzz();go('today');return}
  if(t.dataset.deed){toggleDeed(t.dataset.deed,t.dataset.day||sel,t);return}
  if(t.dataset.ts){tsel=t.dataset.ts;render();return}
@@ -679,12 +682,13 @@ document.addEventListener('touchcancel',()=>{if(drag){drag.f.play(false);drag=nu
 function bindSlides(){const s=$('#slides');if(!s)return;recapI=0;s.addEventListener('scroll',()=>{const i=Math.round(s.scrollLeft/s.clientWidth);if(i!==recapI){recapI=i;document.querySelectorAll('#dots i').forEach((d,j)=>d.classList.toggle('on',j===i))}},{passive:true})}
 function slideTo(i){const s=$('#slides');if(!s)return;i=Math.max(0,Math.min(s.children.length-1,i));s.scrollTo({left:i*(s.children[0].offsetWidth+12),behavior:'smooth'})}
 /* ---------- Quran audio (EveryAyah per-ayah MP3s) ---------- */
-const RECITERS=[['Alafasy_128kbps','Mishary Rashid Alafasy'],['Abdul_Basit_Murattal_192kbps','Abdul Basit Abdus Samad (Murattal)'],['Abdul_Basit_Mujawwad_128kbps','Abdul Basit Abdus Samad (Mujawwad)'],['Abdurrahmaan_As-Sudais_192kbps','Abdur-Rahman As-Sudais'],['Saood_ash-Shuraym_128kbps','Saud Ash-Shuraim'],['MaherAlMuaiqly128kbps','Maher Al-Muaiqly'],['Ghamadi_40kbps','Saad Al-Ghamdi'],['Husary_128kbps','Mahmoud Khalil Al-Husary'],['Minshawy_Murattal_128kbps','Mohamed Siddiq Al-Minshawi'],['Yasser_Ad-Dussary_128kbps','Yasser Ad-Dossari'],['Abu_Bakr_Ash-Shaatree_128kbps','Abu Bakr Ash-Shatri'],['Hudhaify_128kbps','Ali Al-Hudhaify'],['Muhammad_Ayyoub_128kbps','Muhammad Ayyub'],['Hani_Rifai_192kbps','Hani Ar-Rifai']];
+let RECITERS=[['Alafasy_128kbps','Mishary Rashid Alafasy'],['Abdul_Basit_Murattal_192kbps','Abdul Basit Abdus Samad (Murattal)'],['Abdul_Basit_Mujawwad_128kbps','Abdul Basit Abdus Samad (Mujawwad)'],['Abdurrahmaan_As-Sudais_192kbps','Abdur-Rahman As-Sudais'],['Saood_ash-Shuraym_128kbps','Saud Ash-Shuraim'],['MaherAlMuaiqly128kbps','Maher Al-Muaiqly'],['Ghamadi_40kbps','Saad Al-Ghamdi'],['Husary_128kbps','Mahmoud Khalil Al-Husary'],['Minshawy_Murattal_128kbps','Mohamed Siddiq Al-Minshawi'],['Yasser_Ad-Dussary_128kbps','Yasser Ad-Dossari'],['Abu_Bakr_Ash-Shaatree_128kbps','Abu Bakr Ash-Shatri'],['Hudhaify_128kbps','Ali Al-Hudhaify'],['Muhammad_Ayyoub_128kbps','Muhammad Ayyub'],['Hani_Rifai_192kbps','Hani Ar-Rifai']];
 let framedApp=true;try{framedApp=window.top!==window}catch(e){}
 let qOpen=false,aud=null,pre=null,curG=-1,playing=false,repLeft=3,inBsm=false;
 const p3=n=>String(n).padStart(3,'0');
 const recName=()=>(RECITERS.find(r=>r[0]===S.reciter)||RECITERS[0])[1];
-const aUrl=(s,v)=>`https://everyayah.com/data/${encodeURIComponent((RECITERS.find(r=>r[0]===S.reciter)||RECITERS[0])[0])}/${p3(s+1)}${p3(v+1)}.mp3`;
+const qfA=()=>Q&&Q.qf&&QREC,recId=()=>String(S.reciter).slice(3);
+const aUrl=(s,v)=>qfA()?((AM[recId()+':'+(s+1)]||{})[`${s+1}:${v+1}`]||''):`https://everyayah.com/data/${encodeURIComponent((RECITERS.find(r=>r[0]===S.reciter)||RECITERS[0])[0])}/${p3(s+1)}${p3(v+1)}.mp3`;
 const IC={play:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg>',pause:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 4h4.5v16H6zM13.5 4H18v16h-4.5z"/></svg>',prev:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M18 5v14L8 12zM6 5h2v14H6z"/></svg>',next:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5v14l10-7zM16 5h2v14h-2z"/></svg>',rep:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 2l3 3-3 3M4 11V9a4 4 0 0 1 4-4h12M7 22l-3-3 3-3M20 13v2a4 4 0 0 1-4 4H4"/></svg>'};
 function playerHTML(){const repL={'0':'Repeat off','3':'Repeat ayah ×3','inf':'Repeat ayah'}[S.rep]||'Repeat off';let now='';if(curG>=0&&Q){const [s,v]=g2sa(curG);now=`${inBsm?'Basmala · ':''}${esc(sN(s))} ${v+1} · ${esc(recName())}`}
  return `<div class="player" id="player"><div class="pr"><select id="rec" aria-label="Reciter">${RECITERS.map(r=>`<option value="${r[0]}" ${r[0]===S.reciter?'selected':''}>${esc(r[1])}</option>`).join('')}</select></div>
@@ -696,21 +700,48 @@ function audioBlocked(){stopA();const s=curG>=0&&Q?g2sa(curG)[0]+1:(Q?g2sa(pageI
 function playG(g,skipB){if(!Q)return;if(framedApp){audioBlocked();return}g=Math.max(0,Math.min(6235,g));const [s,v]=g2sa(g);curG=g;
  if(!aud){aud=new Audio();aud.preload='auto';aud.addEventListener('ended',onEnd);aud.addEventListener('error',()=>{if(playing){stopA();toast('Could not load the recitation. Check your connection.')}})}
  const pg=Q.pageStarts.findIndex((x,i)=>i===603||Q.pageStarts[i+1]-1>g)+1;if(pg!==rp&&view==='quran'){rp=pg;render()}
- inBsm=v===0&&s!==0&&s!==8&&!skipB;aud.src=inBsm?aUrl(0,0):aUrl(s,v);playing=true;aud.play().catch(()=>{stopA();toast('Tap play again to start the recitation')});
+ inBsm=v===0&&s!==0&&s!==8&&!skipB;const src=inBsm?aUrl(0,0):aUrl(s,v);if(!src){playing=true;updP();Promise.all([amap(recId(),s+1),amap(recId(),1)]).then(()=>{if(playing&&curG===g)playG(g,skipB)},()=>{stopA();toast('Could not load the recitation. Check your connection.')});return}aud.src=src;playing=true;aud.play().catch(()=>{stopA();toast('Tap play again to start the recitation')});
  if(!inBsm)repLeft=S.rep==='3'?3:1;hl(g);updP();
- try{if(g<6235){const [s2,v2]=g2sa(g+1);pre=pre||new Audio();pre.preload='auto';pre.src=aUrl(s2,v2)}}catch(e){}
+ try{if(g<6235){const [s2,v2]=g2sa(g+1);const u2=aUrl(s2,v2);if(u2){pre=pre||new Audio();pre.preload='auto';pre.src=u2}else if(qfA())amap(recId(),s2+1).catch(()=>{})}}catch(e){}
  try{if('mediaSession' in navigator){navigator.mediaSession.metadata=new MediaMetadata({title:`${Q.surahs[s].t} · ayah ${v+1}`,artist:recName(),album:'Ramadan Deeds'});navigator.mediaSession.setActionHandler('play',()=>toggleA());navigator.mediaSession.setActionHandler('pause',()=>toggleA());navigator.mediaSession.setActionHandler('nexttrack',()=>playG(curG+1,true));navigator.mediaSession.setActionHandler('previoustrack',()=>playG(curG-1,true))}}catch(e){}}
 function onEnd(){if(inBsm){playG(curG,true);return}if(S.rep==='inf'||(S.rep==='3'&&repLeft>1)){repLeft--;aud.currentTime=0;aud.play().catch(()=>{});return}
  const n=curG+1;if(n>=6236){stopA();toast('Sadaq Allahul Azim. You reached the end of the Quran.');return}
  const pend=pageInfo(rp)[1];if(n>=pend&&!S.autoPage){stopA();toast('End of page '+rp);return}playG(n)}
 function stopA(){playing=false;inBsm=false;try{aud&&aud.pause()}catch(e){}updP()}
 function toggleA(){if(playing){stopA();return}if(framedApp){audioBlocked();return}if(curG>=0&&aud&&aud.src&&pageInfo(rp)[0]<=curG&&curG<pageInfo(rp)[1]){playing=true;aud.play().catch(()=>stopA());updP()}else playG(pageInfo(rp)[0])}
+
+/* ---------- Quran Foundation Content API (installed app, via /api serverless proxy) ---------- */
+const QFR={};
+const qfGet=p=>QFR[p]||(QFR[p]=fetch('api/qf/'+p).then(r=>{if(!r.ok)throw r.status;return r.json()}).catch(e=>{delete QFR[p];throw e}));
+let QREC=null;const AM={},AMP={};
+async function loadRec(){if(QREC)return QREC;try{const j=await qfGet('resources/recitations?language=en');const L=(j.recitations||[]).map(r=>['qf:'+r.id,(r.translated_name&&r.translated_name.name||r.reciter_name)+(r.style?' ('+r.style+')':'')]);
+ if(L.length){QREC=L;RECITERS=L;if(!String(S.reciter).startsWith('qf:')||!L.some(r=>r[0]===S.reciter)){const a=L.find(r=>/afasy/i.test(r[1]))||L[0];S.reciter=a[0];save()}updP();warmA()}}catch(e){}return QREC}
+function amap(id,ch){const k=id+':'+ch;if(AM[k])return Promise.resolve(AM[k]);return AMP[k]||(AMP[k]=(async()=>{const m={};let pg=1,tp=1;
+ do{const j=await qfGet(`recitations/${id}/by_chapter/${ch}?per_page=50&page=${pg}`);for(const a of j.audio_files||[]){const u=String(a.url||'');m[a.verse_key]=/^https?:/.test(u)?u:u.startsWith('//')?'https:'+u:'https://verses.quran.com/'+u}tp=(j.pagination&&j.pagination.total_pages)||1;pg++}while(pg<=tp&&pg<20);
+ AM[k]=m;return m})().finally(()=>{delete AMP[k]}))}
+function warmA(){if(!qfA()||framedApp||!Q)return;const [a,b]=pageInfo(rp),ch=new Set([1]);for(let g=a;g<b;g++)ch.add(g2sa(g)[0]+1);ch.forEach(c=>amap(recId(),c).catch(()=>{}))}
+const TRP={en:/saheeh/i,es:/garcia/i,fr:/hamidullah/i,ur:/jalandh|maududi/i,ru:/kuliev/i},LGN={en:'english',es:'spanish',fr:'french',ur:'urdu',ru:'russian'};
+async function trRes(){if(LG==='ar')return null;const j=await qfGet('resources/translations');const ts=(j.translations||[]).filter(t=>(t.language_name||'').toLowerCase()===(LGN[LG]||'english'));
+ const p=ts.find(t=>TRP[LG]&&TRP[LG].test((t.author_name||'')+' '+(t.name||'')))||ts[0];return p?{id:p.id,n:p.name||p.author_name}:{id:20,n:'Saheeh International'}}
+async function tfRes(){const j=await qfGet('resources/tafsirs');const ts=j.tafsirs||[];const f=(l,re)=>ts.find(t=>(t.language_name||'').toLowerCase()===l&&re.test((t.name||'')+' '+(t.author_name||'')+' '+(t.slug||'')));
+ const x=(LG==='ar'?f('arabic',/muyassar|ميسر/i):LG==='ur'?f('urdu',/kathir/i):null)||f('english',/kathir/i)||ts[0];return x?{id:x.id,n:x.name}:null}
+function plain(h){const d=document.createElement('div');d.innerHTML=String(h||'').replace(/<sup[^>]*>[\s\S]*?<\/sup>/gi,'').replace(/<\/(p|h\d|div|li)>|<br\s*\/?>/gi,'\n');d.querySelectorAll('script,style,img,iframe').forEach(e=>e.remove());return (d.textContent||'').replace(/\n{3,}/g,'\n\n').trim()}
+function ayahSheet(g){const [s,v]=g2sa(g),key=`${s+1}:${v+1}`;
+ sheet(`<h2>${esc(sN(s))} · ${v+1}</h2><p class="ayx" dir="rtl" lang="ar">${esc(Q.text[s][v])} <span class="an">﴿${arNum(v+1)}﴾</span></p>
+ <div class="row"><button class="btn" id="ayplay" data-g="${g}">Play from here</button><button class="btn ghost" id="aytaf" data-k="${key}">Tafsir</button></div>
+ <div id="aytr" class="aytr"><p class="hint">Loading the meaning…</p></div><div id="aytf" class="aytr"></div>
+ <p class="src">From the Quran Foundation API · <a href="https://quran.com/${s+1}/${v+1}" target="_blank" rel="noopener">open on Quran.com</a></p><div class="row"><button class="btn ghost" data-close>Close</button></div>`);
+ (async()=>{const e=()=>$('#aytr');try{const r=await trRes();let txt,nm;if(r){const j=await qfGet(`verses/by_key/${key}?translations=${r.id}`);const t=((j.verse||{}).translations||[])[0];if(!t)throw 0;txt=plain(t.text);nm=r.n}else{const f=await tfRes();const j=await qfGet(`tafsirs/${f.id}/by_ayah/${key}`);txt=plain((j.tafsir||{}).text);nm=f.n;const b=$('#aytaf');if(b)b.remove()}
+  if(e())e().innerHTML=`<p class="mean" dir="auto">${esc(txt)}</p><span class="who">${esc(nm||'')}</span>`}catch(x){if(e())e().innerHTML='<p class="hint">The meaning could not be loaded. Check your connection.</p>'}})()}
+async function loadTafsir(key){const o=$('#aytf'),b=$('#aytaf');if(!o)return;if(b)b.disabled=true;o.innerHTML='<p class="hint">Loading tafsir…</p>';
+ try{const f=await tfRes();const j=await qfGet(`tafsirs/${f.id}/by_ayah/${key}`);const t=plain((j.tafsir||{}).text);o.innerHTML=`<h3>${esc(f.n||'Tafsir')}</h3><p class="mean tf" dir="auto">${esc(t||'No tafsir for this ayah.')}</p>`;if(b)b.remove()}
+ catch(x){o.innerHTML='<p class="hint">Tafsir could not be loaded. Check your connection.</p>';if(b)b.disabled=false}}
 /* ---------- Quran data ---------- */
 let qLoading=false;
-async function loadQ(){if(qLoading)return;qLoading=true;try{const r=await fetch('quran.json');if(!r.ok)throw 0;const rd=r.body.getReader(),ch=[];let n=0;
- for(;;){const {done,value}=await rd.read();if(done)break;ch.push(value);n+=value.length;const qb=$('#qb');if(qb)qb.textContent=(n/1048576).toFixed(1)+' of 1.3 MB'}
+async function loadQ(){if(qLoading)return;qLoading=true;try{let r=null;for(const u of (window.claude?['quran.json']:['api/quran','quran.json'])){try{r=await fetch(u);if(r.ok&&/json/.test(r.headers.get('content-type')||''))break}catch(e){}r=null}if(!r)throw 0;const rd=r.body.getReader(),ch=[];let n=0;
+ for(;;){const {done,value}=await rd.read();if(done)break;ch.push(value);n+=value.length;const qb=$('#qb');if(qb)qb.textContent=(n/1048576).toFixed(1)+' MB'}
  const all=new Uint8Array(n);let o=0;for(const c of ch){all.set(c,o);o+=c.length}
- Q=JSON.parse(new TextDecoder().decode(all));Q.cum=[0];Q.surahs.forEach((s,i)=>Q.cum.push(Q.cum[i]+s.v));if(view==='quran')render()}
+ Q=JSON.parse(new TextDecoder().decode(all));Q.cum=[0];Q.surahs.forEach((s,i)=>Q.cum.push(Q.cum[i]+s.v));if(Q.qf&&!framedApp)loadRec();if(view==='quran')render()}
  catch(e){qLoading=false;const l=$('#ql');if(l)l.textContent='Could not load the Quran text. Check your connection and open this tab again.'}}
 /* ---------- circle (shared leaderboard) ---------- */
 let lastPush='';
