@@ -494,11 +494,11 @@ function myRow(){const tk=todayK(),x=S.days[tk];return {circle:S.circle,pts:tota
 function renderCircle(){if(demo){const mine=myRow(),rows=[...DEMO_CIRCLE.map(d=>({n:d[0],pts:Math.round(mine.pts*d[1]),streak:d[2],lit:d[3],pages:d[4]})),{n:'You',me:1,...mine}].sort((a,b)=>b.pts-a.pts);
  return `<div class="wrap"><div class="head"><h1>Family circle</h1><div class="hint">Sample circle for the demo. In real use your family joins with a code.</div></div><div class="card"><div class="hint">Circle code</div><div class="code">FAM27K</div></div><div class="card"><h2>Leaderboard</h2><ol class="lb">${rows.map((r,i)=>`<li class="${r.me?'me':''}"><span class="rk">${i+1}</span><span class="nm">${r.n}<small>${r.streak}-day streak · ${r.lit} lanterns · ${r.pages} pages</small></span><span class="pt">${r.pts.toLocaleString()}</span></li>`).join('')}</ol><div class="hint" style="margin-top:10px">Friendly rule: whoever is first on Friday hosts iftar.</div></div></div>`}
  const head=`<div class="wrap"><div class="head"><h1>Family circle</h1><div class="hint">Race to good with family and friends. Only points, streaks, lanterns and pages are shared, never which deeds you did.</div></div>`;
- if(!db||!me)return head+`<div class="card"><h2>Sign in to use circles</h2><div class="hint">Circles use your Claude account so others can see your score. Everything else in the app works without it.</div></div></div>`;
- if(!S.circle)return head+`<div class="card"><h2>Start a circle</h2><div class="hint">You get a short code. Share this app with your family from the Share menu, then they join with the code.</div><div class="row" style="margin-top:12px"><button class="btn" id="mkc">Create circle</button></div>
+ if(!db||!me)return head+(window.claude?`<div class="card"><h2>Sign in to use circles</h2><div class="hint">Circles use your Claude account so others can see your score. Everything else in the app works without it.</div></div></div>`:`<div class="card"><h2>Circles are offline</h2><div class="hint">Connect to the internet to join your family's circle. Everything else in the app works offline. Tap "Try a sample month" on Today to see a sample family.</div></div></div>`);
+ if(!S.circle)return head+`<div class="card"><h2>Start a circle</h2><div class="hint">${webC?'You get a short code. Send your family this site\'s link and the code, and they join in seconds. No accounts.':'You get a short code. Share this app with your family from the Share menu, then they join with the code.'}</div><div class="row" style="margin-top:12px"><button class="btn" id="mkc">Create circle</button>${webC?'<button class="btn ghost" id="joindemo">Try the demo family</button>':''}</div>
  <label class="f" for="jc">Or join with a code</label><div class="row"><input id="jc" type="text" maxlength="6" placeholder="ABC123" autocapitalize="characters" style="flex:1 1 140px;width:auto"><button class="btn ghost sm" id="joinc">Join</button></div></div></div>`;
  const rows=board.filter(r=>r.id!==me);rows.push(Object.assign({id:me},myRow()));rows.sort((a,b)=>(Number(b.pts)||0)-(Number(a.pts)||0));
- return head+`<div class="card"><div class="hint">Circle code</div><div class="code">${esc(S.circle)}</div><div class="row"><button class="btn ghost sm" id="cpc">Copy code</button><button class="btn ghost sm" id="leavec">Leave circle</button></div></div>
+ return head+`<div class="card"><div class="hint">Circle code</div><div class="code">${esc(S.circle)}</div><div class="row"><button class="btn ghost sm" id="cpc">Copy code</button><button class="btn ghost sm" id="leavec">Leave circle</button></div>${webC&&S.nick?`<div class="hint" style="margin-top:8px">You appear as <b>${esc(S.nick)}</b> · <button class="lnk" id="renick" style="min-height:0;font-size:13px">change</button></div>`:''}</div>
  <div class="card"><h2>Leaderboard</h2><ol class="lb" id="lb">${rows.map((r,i)=>`<li class="${r.id===me?'me':''}"><span class="rk">${i+1}</span><span class="nm">${esc(nm(r.id))}<small>${Number(r.streak)||0}-day streak · ${Number(r.lit)||0} lanterns · ${Number(r.pages)||0} pages</small></span><span class="pt">${(Number(r.pts)||0).toLocaleString()}</span></li>`).join('')}</ol>
  ${rows.length<2?'<div class="hint" style="margin-top:10px">Just you so far. Send the code to your family.</div>':'<div class="hint" style="margin-top:10px">Friendly rule: whoever is first on Friday hosts iftar.</div>'}</div></div>`}
 function recapData(){const prayers=Object.values(S.days).reduce((a,x)=>a+PRAY.filter(p=>x.d[p]).length,0),fasts=count(x=>x.d.fast),cnt={};for(const k in S.days)for(const id in S.days[k].d)cnt[id]=(cnt[id]||0)+1;
@@ -558,6 +558,7 @@ function settings(){sheet(`<h2>Settings</h2>
  <div class="row" style="margin-top:18px">${demo?'':'<button class="btn ghost sm" id="demo">Try a sample month</button>'}<button class="btn ghost sm" id="about">About & sources</button><button class="btn ghost sm" id="copy">Copy my data</button><button class="btn ghost sm" id="reset">Reset everything</button><button class="btn sm" data-close>Done</button></div>
  <p class="hint">${dref?'Saved to your Claude account and this device.':'Saved on this device.'}</p>`)}
 $('#modal').addEventListener('click',e=>{const t=e.target;if(t.id==='modal'||t.closest('[data-close]')){close();return}
+ if(t.id==='savenick'){const v=($('#nick').value||'').trim().slice(0,24);if(!v){toast('Enter a name');return}S.nick=v;save();close();lastPush='';const f=pendNick;pendNick=null;if(f)f();else pushBoard();return}
  if(t.closest('#ayplay')){const g=+t.closest('#ayplay').dataset.g;close();playG(g,false);return}if(t.closest('#aytaf')){loadTafsir(t.closest('#aytaf').dataset.k);return}
  if(t.id==='doreset'){const c=S.circle;S=fresh();S.circle=c;save();close();render();toast('Everything reset')}
  if(t.id==='reset')sheet('<h2>Reset everything?</h2><p class="hint">This clears all deeds, points and Quran progress.</p><div class="row"><button class="btn" id="doreset">Yes, reset</button><button class="btn ghost" data-close>Cancel</button></div>');
@@ -641,10 +642,12 @@ document.addEventListener('click',e=>{const ay=e.target.closest('.ay');if(ay&&!e
   case 'qtheme':S.qtheme=S.qtheme==='night'?'paper':'night';save();render();break;
   case 'mark':setPage(rp);render();break;
   case 'khatm':{const d=day(todayK());d.pages+=604-S.quran.page;S.quran.khatms++;S.quran.page=0;save();buzz([30,60,30,60,30]);render();toast('Khatm complete. May Allah accept it.');break}
-  case 'mkc':joinCircle(Math.random().toString(36).slice(2,8).toUpperCase().padEnd(6,'7'));break;
-  case 'joinc':{const c=($('#jc').value||'').trim().toUpperCase().replace(/[^A-Z0-9]/g,'');if(c.length<4){toast('Enter the code you were given');return}joinCircle(c);break}
+  case 'mkc':needNick(()=>joinCircle(Math.random().toString(36).slice(2,8).toUpperCase().padEnd(6,'7')));break;
+   case 'joindemo':needNick(()=>joinCircle('FAMDEMO'));break;
+  case 'joinc':{const c=($('#jc').value||'').trim().toUpperCase().replace(/[^A-Z0-9]/g,'');if(c.length<4){toast('Enter the code you were given');return}needNick(()=>joinCircle(c));break}
   case 'cpc':navigator.clipboard.writeText(S.circle).then(()=>toast('Code copied'),()=>toast('Copy was blocked'));break;
   case 'leavec':leaveCircle();break;
+   case 'renick':{const o=S.nick;S.nick='';needNick(()=>{});if(!$('#nick'))S.nick=o;else $('#nick').value=o||'';break}
   case 'rcp':slideTo(recapI-1);break;case 'rcn':slideTo(recapI+1);break}});
 document.addEventListener('change',e=>{const t=e.target;if(t.closest('#modal')||!Q)return;
  const toPage=g=>Q.pageStarts.findIndex((v,i)=>i===603||Q.pageStarts[i+1]-1>g)+1;
@@ -652,7 +655,7 @@ document.addEventListener('change',e=>{const t=e.target;if(t.closest('#modal')||
  if(t.id==='rpn'){rp=Math.max(1,Math.min(604,+t.value||1));render()}
  if(t.id==='rs'&&t.value!==''){rp=toPage(Q.cum[+t.value]);render()}
  if(t.id==='rj'&&t.value!==''){rp=toPage(Q.juzStarts[+t.value]-1);render()}});
-document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.classList&&e.target.classList.contains('lt')){e.preventDefault();sel=e.target.dataset.k;go('today');return}if(e.key==='Enter'&&e.target.id==='pg'){setPage(+e.target.value);render()}if(e.key==='Escape')close();if(view==='quran'&&Q&&!e.target.matches('input,select')){if(e.key==='ArrowLeft')turn(1);if(e.key==='ArrowRight')turn(-1)}});
+document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.classList&&e.target.classList.contains('lt')){e.preventDefault();sel=e.target.dataset.k;go('today');return}if(e.key==='Enter'&&e.target.id==='pg'){setPage(+e.target.value);render()}if(e.key==='Enter'&&e.target.id==='nick'){e.preventDefault();$('#savenick').click();return}if(e.key==='Escape')close();if(view==='quran'&&Q&&!e.target.matches('input,select')){if(e.key==='ArrowLeft')turn(1);if(e.key==='ArrowRight')turn(-1)}});
 function goTo(n){rp=n;if(playing&&!(curG>=pageInfo(rp)[0]&&curG<pageInfo(rp)[1]))stopA();render()}
 const RM=matchMedia('(prefers-reduced-motion: reduce)');let FL=null;
 function turn(d){const n=Math.max(1,Math.min(604,rp+d));if(n===rp)return;if(FL){FL.finish(true);}if(RM.matches||!$('#mushaf')){buzz(5);goTo(n);return}const f=startFlip(d,n);if(f){f.play(1)}else goTo(n)}
@@ -746,12 +749,36 @@ async function loadQ(){if(qLoading)return;qLoading=true;try{let r=null;for(const
  catch(e){qLoading=false;const l=$('#ql');if(l)l.textContent='Could not load the Quran text. Check your connection and open this tab again.'}}
 /* ---------- circle (shared leaderboard) ---------- */
 let lastPush='';
-function pushBoard(){if(demo||!db||!me||!S.circle)return;const r=myRow(),sig=JSON.stringify([r.circle,r.pts,r.streak,r.lit,r.pages,r.tk,r.tp,r.tpr,r.tpg]);if(sig===lastPush)return;lastPush=sig;db.collection('board').doc(me).set(r).catch(()=>{lastPush=''})}
+function pushBoard(){if(demo||!db||!me||!S.circle)return;const r=myRow(),sig=JSON.stringify([r.circle,r.pts,r.streak,r.lit,r.pages,r.tk,r.tp,r.tpr,r.tpg,S.nick||'']);if(sig===lastPush)return;lastPush=sig;db.collection('board').doc(me).set(r).catch(()=>{lastPush=''})}
 function watchBoard(){if(boardUnsub){try{boardUnsub()}catch(e){}boardUnsub=null}board=[];if(!db||!S.circle)return;
  try{boardUnsub=db.collection('board').where('circle','==',S.circle).onSnapshot(q=>{board=q.docs.map(d=>Object.assign({id:d.id},d.data()));fetchNames(board.map(r=>r.id));if(view==='circle')render();else updFam()},()=>{})}catch(e){}}
 function joinCircle(c){S.circle=c;save();lastPush='';pushBoard();watchBoard();watchCheers();render();toast('You are in circle '+c);buzz([10,30,10])}
 function leaveCircle(){const c=S.circle;S.circle='';save();if(db&&me)db.collection('board').doc(me).delete().catch(()=>{});watchBoard();watchCheers();render();toast('Left circle '+c)}
 async function nameRows(){if(!userNS)return;const els=[...document.querySelectorAll('.nm[data-uid]')].filter(e=>e.dataset.uid!==me),ids=els.map(e=>e.dataset.uid);if(!ids.length)return;try{const ps=await userNS.profiles(ids);for(const e of els){const sm=e.querySelector('small');e.textContent=(ps&&ps[e.dataset.uid]&&ps[e.dataset.uid].name)||'Someone';if(sm)e.appendChild(sm)}}catch(e){}}
+
+/* ---------- web circles (public site): /api/circle on Netlify Blobs, no accounts ---------- */
+let webC=false,pendNick=null;
+function webId(){let u=null,k=null;try{u=localStorage.getItem('rd-uid');k=localStorage.getItem('rd-key')}catch(e){}
+ const rnd=n=>{const a=new Uint8Array(n);crypto.getRandomValues(a);return [...a].map(b=>(b%36).toString(36)).join('')};
+ if(!u||!k){u=rnd(20);k=rnd(32);try{localStorage.setItem('rd-uid',u);localStorage.setItem('rd-key',k)}catch(e){}}return {u,k}}
+function webDB(id){const post=b=>fetch('api/circle',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({uid:id.u,key:id.k,n:S.nick||''},b))}).then(r=>{if(!r.ok)throw r.status;return r.json()});
+ let lastCircle='';
+ const poll=(url,map,cb,err)=>{let stop=false,t=0;const run=async()=>{if(stop)return;try{const r=await fetch(url());if(r.ok){const j=await r.json();if(!stop)cb(map(j))}}catch(e){err&&err(e)}if(!stop)t=setTimeout(run,document.hidden?60000:15000)};run();
+  const vis=()=>{if(!document.hidden){clearTimeout(t);run()}};document.addEventListener('visibilitychange',vis);return ()=>{stop=true;clearTimeout(t);document.removeEventListener('visibilitychange',vis)}};
+ const snap=list=>({docs:list.map(x=>({id:x.id||x.from,data:()=>x}))});
+ return {collection(name){return {
+  doc(){return {set(o){if(name==='board'){const prev=lastCircle;lastCircle=o.circle;return post({op:'row',circle:o.circle,prev,row:o})}if(name==='cheers')return post({op:'cheer',circle:o.circle,to:o.to,m:o.m});return Promise.resolve()},
+   delete(){return post({op:'leave',circle:lastCircle||S.circle})}}},
+  where(f,op,v){return {onSnapshot(cb,err){
+   if(name==='board')return poll(()=>`api/circle?circle=${encodeURIComponent(v)}&today=${todayK()}`,j=>{const rows=(j.rows||[]);rows.forEach(r=>{if(r.id&&r.n)NAMES[r.id]=r.n});return snap(rows)},cb,err);
+   if(name==='cheers')return poll(()=>`api/circle?circle=${encodeURIComponent(S.circle||'NONE')}&cheersFor=${id.u}`,j=>{const cs=(j.cheers||[]).map(c=>Object.assign({to:id.u},c));cs.forEach(c=>{if(c.from&&c.n)NAMES[c.from]=c.n});return snap(cs)},cb,err);
+   return ()=>{}}}}}}}}
+function needNick(then){if(!webC||S.nick){then();return}pendNick=then;
+ sheet(`<h2>Your name in the circle</h2><p class="hint">Your family sees this name next to your lanterns. Nothing else about you is shared.</p><label class="f" for="nick">Name</label><input id="nick" type="text" maxlength="24" placeholder="e.g. Ahmed" autocomplete="nickname"><div class="row" style="margin-top:12px"><button class="btn" id="savenick">Continue</button><button class="btn ghost" data-close>Cancel</button></div>`);
+ setTimeout(()=>{const i=$('#nick');if(i)i.focus()},50)}
+async function bootWeb(){if(window.claude||db)return;try{const r=await fetch('api/circle?ping=1');if(!r.ok||!/json/.test(r.headers.get('content-type')||''))return}catch(e){return}
+ const id=webId();me=id.u;db=webDB(id);webC=true;userNS={profiles:async ids=>Object.fromEntries(ids.map(i=>[i,{name:NAMES[i]||''}]))};
+ watchBoard();watchCheers();pushBoard();render()}
 /* ---------- boot ---------- */
 const hv=location.hash.slice(1);if(['today','quran','journey','circle','recap'].includes(hv)){view=hv;if(view==='quran')rp=Math.max(1,S.quran.page||1)}
 setLang(S.lang||DL);tabs();render();
@@ -763,6 +790,7 @@ try{if(window.top===window&&location.protocol==='https:'&&'serviceWorker' in nav
   if(snap&&snap.exists){const r=snap.data();const cur=demo?realS:S;if((r.updated||0)>(cur.updated||0)){const ns=Object.assign(fresh(),JSON.parse(JSON.stringify(r)));if(!CITIES[ns.city])ns.city=guessCity();if(demo)realS=ns;else S=ns;try{localStorage.setItem(KEY,JSON.stringify(ns))}catch(e){}}}
   dref=ref;const mine=demo?realS:S;if(snap&&(!snap.exists||(mine.updated||0)>(snap.data().updated||0)))dref.set(JSON.parse(JSON.stringify(mine))).catch(()=>{});
   watchBoard();watchCheers();pushBoard();render()}catch(e){}})();
+bootWeb();
 }
 </script>
 </body>

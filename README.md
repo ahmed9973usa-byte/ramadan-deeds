@@ -17,7 +17,7 @@ Families and individuals who want to make the most of Ramadan. Most trackers are
 - **Quran reader:** full-screen paper mushaf, 604 Madani pages, 3D page flip, night page, bookmarks and khatm tracking.
 - **Quran Foundation integration:** Uthmani text, translation in the user's language, tafsir (Ibn Kathir; Tafsir al-Muyassar in Arabic) and recitation from every reciter the API offers, with ayah highlighting, repeat ×3 / loop and automatic page turns.
 - **Hadith and deed of the day** (30 referenced hadith), **tasbih**, **shareable daily card**, **Ramadan recap story**.
-- **Family circle** with "Family today" rings and cheers.
+- **Family circle** with "Family today" rings and cheers. On the web it needs no account: pick a name, share a 6-letter code. Code `FAMDEMO` (or the "Try the demo family" button) joins a sample family.
 - **6 languages:** English, العربية, Español, Français, اردو, Русский, with right-to-left layout.
 - **Installable PWA**, works offline after the first visit.
 
@@ -27,6 +27,8 @@ Families and individuals who want to make the most of Ramadan. Most trackers are
 | `public/index.html` | The whole app: vanilla HTML/CSS/JS, no framework, no build step |
 | `public/sw.js`, `manifest.webmanifest` | Offline cache and install |
 | `netlify/functions/qf.mjs` | Serverless proxy for the **Quran Foundation Content API v4**. Gets an OAuth2 client-credentials token (the secret stays on the server), serves `/api/quran` (the whole mushaf in one CDN-cached response) and allow-listed read-only `/api/qf/*` calls (translations, tafsir, recitations) |
+| `netlify/functions/circle.mjs` | Family circles on Netlify Blobs: anonymous device id + private key (only you can write your row), nickname, shared progress counts and cheers, plus the `FAMDEMO` sample family |
+| `public/quran.json` | Bundled Tanzil text, used only if the Quran Foundation API is unreachable |
 | `artifact/quran.json` | Tanzil text bundle used only by the Claude artifact version, which cannot call outside APIs |
 | `tools/` | Translation sources for the 6 languages and the scripted demo-video recorder |
 
@@ -35,7 +37,7 @@ Families and individuals who want to make the most of Ramadan. Most trackers are
 
 ## Run it yourself
 1. Create a Backend/server app at [dev-console.quran.foundation](https://dev-console.quran.foundation/projects) to get a client ID and secret.
-2. Deploy this repo to Netlify (publish dir `public`, functions in `netlify/functions`, no build command).
+2. `npm install`, then deploy this repo to Netlify (publish dir `public`, functions in `netlify/functions`, no build command).
 3. Set environment variables `QF_CLIENT_ID` and `QF_CLIENT_SECRET` (optional: `QF_ENV=prelive`, `QF_SCOPE`).
 4. Check `https://<your-site>/api/health`, then open the site.
 
