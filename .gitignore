@@ -1,0 +1,5 @@
+node_modules/
+.netlify/
+.env
+*.mp4
+*.mp3
